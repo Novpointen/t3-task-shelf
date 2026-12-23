@@ -43,9 +43,17 @@ python3 build.py
 ### 版本、主题和恢复
 
 - 只验证兼容性可运行 `python3 build.py --check`。自定义安装位置可传 `--app "/路径/T3 Code.app"`。重新构建请指定新目录，例如 `--output dist/v2`，并在桌面端重新选择。
-- 公开版采用独立编写的蓝灰分区样式。想使用个人已有的双模式主题配色，可以传 `--palette "/路径/主题.json"`。仅读取 canvas、accent、colors、variants，不导入其 CSS。可选 [macOS 图标源文件](docs/optional-icon.svg) 供个人手动使用，构建不会更换图标。
+- 公开版采用独立编写的蓝灰分区样式。想使用个人已有的双模式主题配色，可以传 `--palette "/路径/主题.json"`。仅读取 canvas、accent、colors、variants，不导入其 CSS。新建会话标题中的项目名与下划线采用蓝色，悬停或展开菜单时虚线变为实线。
 - 前端是固定版本的本机副本。桌面端升级前建议先在「查看」中切回内置前端，再选回原主题。新版需要重新适配。校验不通过时请保留内置界面，勿跳过版本检查。切回后可删除自己生成的输出目录。
 - 侧栏会在本机保存会话标识、运行标识和阅读状态。评测器只读指定的本地 JSON。项目不含聊天记录、应用安装包或遥测服务。启用回读规则会让当前接手模型接触更多历史文本，请先确认该模型可以处理这些内容。
+
+### 可选的 macOS App 图标
+
+<img src="icons/t3-task-shelf.png" alt="蓝灰渐变的 T3 图标" width="104" height="104">
+
+[下载 macOS 图标（ICNS）](https://raw.githubusercontent.com/Novpointen/t3-task-shelf/main/icons/t3-task-shelf.icns) · [1024 × 1024 PNG](icons/t3-task-shelf.png) · [SVG 源文件](docs/optional-icon.svg)
+
+图标可单独使用，构建脚本不会自动更换它。在 Finder 的「应用程序」中选中 T3 Code，按 ⌘I 打开「显示简介」，把下载的 ICNS 文件拖到窗口左上角的小图标上。要恢复默认图标，选中同一位置的小图标并按 Delete。若 Dock 仍显示旧图标，请退出并重新打开应用。
 
 ## 开发与验证
 

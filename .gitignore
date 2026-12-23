@@ -7,3 +7,4 @@ backups/
 *.asar
 *.icns
 .env*
+!/icons/t3-task-shelf.icns

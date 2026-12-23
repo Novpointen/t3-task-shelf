@@ -41,3 +41,7 @@
 .dark [data-slot="composer-host"]:focus-within {border-color: #59759c !important;}
 .dark .chat-markdown {--pk: #71a1fe;}
 .dark .chat-markdown-codeblock {background: #212326 !important;}
+
+/* Project picker in the new conversation heading, including its underline. */
+h1 [data-draft-project-trigger] { --pk: #2f5eb9; }
+.dark h1 [data-draft-project-trigger] { --pk: #71a1fe; }
