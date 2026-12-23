@@ -67,6 +67,22 @@ def build_theme(palette=None):
     return json.dumps(theme, ensure_ascii=False, indent=2) + '\n'
 
 
+def version_modules(frontend):
+    # Electron caches the stock asset names across frontend rebuilds. Route
+    # static and lazy imports to the exact bytes of each modified module.
+    index = frontend / 'index.html'
+    html = index.read_text()
+    if html.count('<head>') != 1 or 'type="importmap"' in html:
+        raise ValueError('Unexpected frontend module layout')
+    imports = {}
+    for path in (ENTRY, TIMELINE):
+        digest = hashlib.sha256((frontend / path).read_bytes()).hexdigest()
+        url = '/' + path.as_posix()
+        imports[url] = url + '?shelf=' + digest[:12]
+    mapping = '<script type="importmap">' + json.dumps({'imports': imports}) + '</script>'
+    index.write_text(html.replace('<head>', '<head>\n    ' + mapping))
+
+
 def test(node, stock, patched, timeline):
     env = dict(os.environ, ELECTRON_RUN_AS_NODE='1', STOCK_ENTRY=str(stock),
                PATCHED_ENTRY=str(patched), PATCHED_TIMELINE=str(timeline))
@@ -114,6 +130,7 @@ def main():
         if hashlib.sha256(timeline.read_bytes()).hexdigest() != TIMELINE_HASH:
             parser.error('Unrecognized timeline bundle. No patch applied.')
         timeline.write_text(patch_timeline(timeline.read_text()))
+        version_modules(frontend)
         (result / 'task-shelf.json').write_text(build_theme(args.palette))
         test(node, stock, entry, timeline)
         if not args.check:

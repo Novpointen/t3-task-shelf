@@ -2,6 +2,16 @@
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const bundle=fs.readFileSync(process.env.PATCHED_ENTRY,'utf8');
 const timeline=fs.readFileSync(process.env.PATCHED_TIMELINE,'utf8');
+const path=require('node:path'),crypto=require('node:crypto');
+const html=fs.readFileSync(path.resolve(process.env.PATCHED_ENTRY,'../../index.html'),'utf8');
+const map=html.match(/<script type="importmap">(.*?)<\/script>/);
+assert(map && map.index<html.indexOf('<script type="module"'));
+const {imports}=JSON.parse(map[1]);
+for(const file of [process.env.PATCHED_ENTRY,process.env.PATCHED_TIMELINE]){
+ const url='/assets/'+path.basename(file);
+ const hash=crypto.createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0,12);
+ assert.equal(imports[url],url+'?shelf='+hash);
+}
 assert(bundle.includes('items.push(t(r,`active`,n,!recent))'));
 assert(bundle.includes('projectVisit:vd(y.stores.location,T3ProjectVisit)'));
 assert(bundle.includes('Ji(event,ref,"project")'));
@@ -15,15 +25,21 @@ for(const flag of ['Jt','lt','Ue','p']) assert.equal(result({...ready,[flag]:tru
 assert.equal(result({...ready,ar:[]}),undefined);
 assert.equal(result({...ready,V:{...ready.V,status:'running'}}),undefined);
 
-// Exercise the actual sidebar hooks with a deterministic clock and a virtual timeline.
+// Exercise the actual sidebar hooks with a virtual timeline and no wall-clock delays.
 const window=new EventTarget(),ql=ref=>ref.environmentId+'/'+ref.threadId,kde=t=>t.key;
 const qh=a=>a,c1=t=>t.status,v1=()=>false,Lm=()=>({}),Kue=null;
-let saved=null,click=null,now=0,timer,focused=true,location={},key='env/t';
-const performance={now:()=>now},setInterval=f=>timer=f,clearInterval=f=>{if(timer===f)timer=null};
+let saved=null,click=null,frame=null,mutate=null,focused=true,location={},key='env/t';
+const requestAnimationFrame=f=>frame=f,cancelAnimationFrame=f=>{if(frame===f)frame=null};
+function paint(){const callback=frame;frame=null;callback?.()}
+class MutationObserver {
+ constructor(f){this.notify=f}
+ observe(){mutate=this.notify}
+ disconnect(){if(mutate===this.notify)mutate=null}
+}
 const localStorage={getItem:()=>null,setItem:()=>{}};
 const node={scrollHeight:1000,clientHeight:400,scrollTop:300,checkVisibility:()=>true,querySelector:()=>({})};
 const root={dataset:{threadFindKey:key,t3Result:'r1'},querySelector:()=>node};
-const document={visibilityState:'visible',hasFocus:()=>focused,querySelectorAll:()=>[root]};
+const document=Object.assign(new EventTarget(),{body:{},visibilityState:'visible',hasFocus:()=>focused,querySelectorAll:()=>[root]});
 let effects=[],cleanup=[];
 const Z={useMemo:f=>f(),useLayoutEffect:f=>effects.push(f),useState:init=>init===null?
  [click,x=>click=typeof x==='function'?x(click):x]:
@@ -40,40 +56,48 @@ function render(){
 function open(origin,id='t'){
  T3ShelfOpen((ref,state)=>{key=ql(ref);location={state}}, {environmentId:'env',threadId:id},origin);
 }
-function wait(ms){for(let i=0;i<ms;i+=200){now+=200;timer?.()}}
 const pending=['已完成'];
+function start(id){
+ thread.latestRun={runId:id,status:'running'};thread.status='working';
+ assert.deepEqual(render(),['工作中']);
+}
+function finish(){
+ thread.status='ready';Object.assign(thread.latestRun,{status:'completed',completedAt:'now'});
+ assert.deepEqual(render(),pending);
+}
+function scroll(){document.dispatchEvent(new Event('scroll'))}
 assert.deepEqual(render(),['工作中']);
-open('project');render();
-thread.status='ready';Object.assign(thread.latestRun,{status:'completed',completedAt:'now'});
-assert.deepEqual(render(),pending);
-wait(1200); // still scrolled up
+open('project');render();finish();paint();
+assert.equal(saved[key].state,'pending'); // still scrolled up
 open('project','other');assert.deepEqual(render(),pending);
-node.scrollTop=600;wait(1200);assert.deepEqual(render(),pending);
+node.scrollTop=600;scroll();assert.deepEqual(render(),pending);
+assert.equal(mutate,null);
 open('project');render();
 for(const overrides of [{threadFindKey:'remote/t'},{t3Result:'old'},{timelineLoading:'true'}]){
- const before=root.dataset;root.dataset={...before,...overrides};wait(1200);
- assert.equal(saved['env/t'].state,'pending');root.dataset=before;
+ const before=root.dataset;root.dataset={...before,...overrides};mutate();paint();scroll();
+ assert.equal(saved[key].state,'pending');root.dataset=before;
 }
-focused=false;wait(1200);focused=true;
-wait(600);window.dispatchEvent(new Event('blur'));wait(600);
-assert.equal(saved['env/t'].state,'pending');
-wait(600);assert.equal(timer,null);assert.deepEqual(render(),[]);
-assert.equal(key,'env/t');
-// A new result from the task shortcut stays until switching conversations.
-thread.latestRun={runId:'r2',status:'running'};thread.status='working';render();
-thread.status='ready';Object.assign(thread.latestRun,{status:'completed',completedAt:'now'});
-root.dataset.t3Result='r2';render();
-open(true);render();wait(1500);assert.deepEqual(render(),pending);
+focused=false;scroll();assert.equal(saved[key].state,'pending');
+focused=true;node.scrollTop=550;window.dispatchEvent(new Event('focus'));
+assert.equal(saved[key].state,'pending');
+node.scrollTop=600;scroll(); // already read in this event, without a timer or another frame
+assert.equal(saved[key].state,'read');
+assert.equal(mutate,null);assert.equal(frame,null);assert.deepEqual(render(),[]);
+// Opening from the task shortcut keeps the result, even at the bottom.
+open('project','other');start('r2');root.dataset.t3Result='r2';finish();
+open(true);render();paint();scroll();assert.deepEqual(render(),pending);
 open('project','other');assert.deepEqual(render(),[]);
-// Same-thread navigation, a short answer, and replacement while waiting.
-thread.latestRun={runId:'r3',status:'running'};thread.status='working';render();
-thread.status='ready';Object.assign(thread.latestRun,{status:'completed',completedAt:'now'});
-open(true);render();open('project');render();
+// A short answer already fits on the first frame after changing entrances.
+start('r3');finish();open(true);render();open('project');render();
 node.scrollTop=0;node.scrollHeight=node.clientHeight;root.dataset.t3Result='r3';
-wait(600);
-thread.latestRun={runId:'r4',status:'running'};thread.status='working';
-assert.deepEqual(render(),['工作中']);wait(1200);assert.equal(timer,null);
-thread.status='ready';Object.assign(thread.latestRun,{status:'completed',completedAt:'now'});
-render();wait(1200);assert.deepEqual(render(),pending);
-root.dataset.t3Result='r4';wait(1200);assert.deepEqual(render(),[]);
-console.log('PASS: project read at stable end, partial read retained, focus, scoped run, short answer and task origin');
+paint();assert.equal(saved[key].state,'read');assert.deepEqual(render(),[]);
+// A newer run supersedes the pending frame. Its detail may arrive later.
+start('r4');finish();start('r5');assert.equal(frame,null);finish();paint();
+assert.equal(saved[key].state,'pending');
+document.visibilityState='hidden';root.dataset.t3Result='r5';mutate();paint();
+assert.equal(saved[key].state,'pending');
+document.visibilityState='visible';document.dispatchEvent(new Event('visibilitychange'));
+assert.equal(saved[key].state,'read');assert.deepEqual(render(),[]);
+start('r6');finish();paint();assert.equal(saved[key].state,'pending');
+root.dataset.t3Result='r6';mutate();paint();assert.deepEqual(render(),[]);
+console.log('PASS: immediate end on scroll, first frame, delayed result, partial read, focus, scoped run and task origin');

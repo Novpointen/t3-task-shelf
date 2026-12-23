@@ -60,6 +60,41 @@ function T3ShelfCompute(threads, visits, saved, viewKey, click, projectVisit) {
   list.sort((a,b)=>Number(b.live)-Number(a.live) || b.time-a.time);
   return {list,next};
 }
+function T3ShelfWatchEnd(key,stamp,seen) {
+  // Scroll events report the end immediately. For initial mount and lazy
+  // timeline updates, check after React commits the pending mark and layout.
+  const events=new AbortController();
+  let frame=null;
+  function check() {
+    if (events.signal.aborted || document.visibilityState!=='visible' || !document.hasFocus()) return;
+    const root=Array.from(document.querySelectorAll('[data-t3-result]')).find(el=>
+      el.dataset.threadFindKey===key && el.dataset.t3Result===stamp && !el.dataset.timelineLoading);
+    const node=root?.querySelector('.messages-timeline-scroll');
+    if (!node?.clientHeight || !node.checkVisibility({visibilityProperty:true,opacityProperty:true}) ||
+        !node.querySelector('[data-timeline-row-id]') ||
+        node.scrollHeight-node.clientHeight-node.scrollTop>2) return;
+    stop();
+    seen();
+  }
+  function schedule() {
+    if (frame===null) frame=requestAnimationFrame(()=>{frame=null;check()});
+  }
+  const observer=new MutationObserver(schedule);
+  observer.observe(document.body,{subtree:true,childList:true,
+    attributeFilter:['data-t3-result','data-thread-find-key','data-timeline-loading']});
+  const options={signal:events.signal};
+  document.addEventListener('scroll',check,{...options,capture:true,passive:true});
+  document.addEventListener('visibilitychange',check,options);
+  window.addEventListener('focus',check,options);
+  window.addEventListener('resize',schedule,options);
+  function stop(){
+    events.abort();
+    observer.disconnect();
+    if (frame!==null) cancelAnimationFrame(frame);
+  }
+  schedule();
+  return stop;
+}
 // Keep the origin on the history entry, including same-thread navigation.
 function T3ShelfOpen(open, ref, origin = false) {
   const key = ql(ref);
@@ -70,36 +105,6 @@ function T3ShelfOpen(open, ref, origin = false) {
 }
 function T3ProjectVisit(location) {
   return location.state?.t3LocalProjectKey ?? null;
-}
-function T3ShelfWatchEnd(key,stamp,seen) {
-  // Only sample while a completed project result is pending. Require a
-  // stable end across layout/scroll restoration, including short answers.
-  let previous=null;
-  function reset(){previous=null;}
-  function check() {
-    if (document.visibilityState!=='visible' || !document.hasFocus()) return reset();
-    const root=Array.from(document.querySelectorAll('[data-t3-result]')).find(el=>
-      el.dataset.threadFindKey===key && el.dataset.t3Result===stamp && !el.dataset.timelineLoading);
-    const node=root?.querySelector('.messages-timeline-scroll');
-    if (!node?.clientHeight || !node.checkVisibility({visibilityProperty:true,opacityProperty:true}) ||
-        !node.querySelector('[data-timeline-row-id]') ||
-        node.scrollHeight-node.clientHeight-node.scrollTop>2) return reset();
-    if (previous?.node!==node || previous.height!==node.scrollHeight ||
-        previous.viewport!==node.clientHeight) {
-      previous={node,height:node.scrollHeight,viewport:node.clientHeight,since:performance.now()};
-    } else if (performance.now()-previous.since>=800) {
-      stop();
-      seen();
-    }
-  }
-  const timer=setInterval(check,200);
-  window.addEventListener('blur',reset);
-  function stop(){
-    clearInterval(timer);
-    window.removeEventListener('blur',reset);
-  }
-  check();
-  return stop;
 }
 function T3UseTasks(enabled,pins,active,working,viewKey,projectVisit) {
   const visits = Lm(Kue);
