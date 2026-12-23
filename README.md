@@ -1,69 +1,51 @@
 # T3 Task Shelf
 
-**多任务并行时，知道哪件事该回来看看。换模型接手时，知道该按哪次修改继续。**
+在 T3 Code 里集中查看进行中和已完成的任务。换模型时，用回读规则找回长对话里遗漏的要求。
 
-T3 Code 的非官方中文工作流扩展。侧栏按任务状态组织入口，跨模型回读规则帮助接手的 Agent 核对原始要求。两者可独立使用。
+[安装侧栏](docs/install.md) · [试跑交接示例](handoff/README.md) · [回读规则](handoff/global-rule.md) · [下载 App 图标](icons/t3-task-shelf.icns)
 
-[项目介绍](docs/overview.md) · [产品设计与验证](docs/product-design.md) · [跨模型回读规则](handoff/global-rule.md) · [离线评测](handoff/README.md)
+![虚构示例。查看入场卡结果，切换模型后找回更新的场地和时间。](docs/overview.svg)
 
-[下载一页项目介绍 PDF](docs/overview.pdf) · [下载四页产品设计与验证 PDF](docs/product-design.pdf)
+## 侧栏怎么用
 
-![示意图，使用虚构项目与会话](docs/overview.svg)
+- **任务**集中显示工作中、需处理和已完成的会话。打开结果时保持原位，切到其他会话后才移除已查看的快捷入口。原会话仍在。
+- **项目与置顶**可以独立折叠。点击任务时只有当前入口高亮，侧栏不会跳到项目里的同一会话。
+- **新建对话**默认无项目，点右侧箭头选项目。项目标题旁的「＋」可新建项目。
 
-## 从哪个问题开始
+仅适配 **macOS · T3 Code 0.1.17 指定构建 · 中文界面 · 按项目显示**。本项目是非官方扩展。主题、图标、回读规则和交接实验可以分开使用。
 
-| 你遇到的情况 | 可以使用 | 兼容范围 |
-| --- | --- | --- |
-| 切回项目时找不到刚结束的任务 | 侧栏补丁和配套主题 | macOS，T3 Code **0.1.17** 指定前端构建，中文界面、按项目显示 |
-| 模型切换后沿用已作废的要求 | [全局规则片段](handoff/global-rule.md) | 需要接手模型可调用 T3 线程读取工具 |
-| 想区分模型读漏、读了没用和越权执行 | [交接轨迹评测器](handoff/) | Python 3.9+，纯本地，无模型调用 |
-
-## 使用侧栏
-
-1. **任务**集中显示进行中、需处理和已完成待查看的会话。打开完成结果后仍可在原位阅读，切换到另一会话才移出任务区。原项目和置顶入口保留，只有实际点击的入口高亮。
-2. **已置顶、项目、最近、已搞定**可独立折叠。置顶会话以单行显示标题、模型图标和时间，隐藏设备名称与电脑图标。收起项目会隐藏全部项目，再展开时显示项目名称。项目和最近不显示总数，悬停或键盘聚焦操作按钮时显示「＋」。
-3. **新建对话**默认无项目，右侧箭头选项目。当前环境不支持无项目会话时会打开选择器。项目标题的「＋」打开原生添加项目入口。
-
-### 本地构建
-
-需要 Python 3.9+ 和已安装的官方 macOS 桌面版。无需下载 npm 依赖。脚本从本机应用包提取静态前端，检查版本、主文件 SHA-256 与替换位置，使用应用自带的 Electron 运行测试。只有检查通过才生成新目录。不会修改应用包、用户配置或自动启用前端。
+## 快速开始
 
 ```sh
 git clone https://github.com/Novpointen/t3-task-shelf.git
 cd t3-task-shelf
+python3 build.py --check
 python3 build.py
 ```
 
-1. 打开 T3 Code 的「设置 → 主题 → 导入主题」，粘贴生成的 JSON。可运行 `pbcopy < dist/task-shelf.json` 复制。
-2. 保存未发送的草稿。打开「查看 → 使用自定义前端…」，选择终端打印的 **dist/frontend** 目录。审阅代码后再选择「信任并使用」。自定义前端能访问对话、环境及命令执行能力，后续修改也会生效。请勿把目录交给不信任的程序修改。
-3. 在中文界面使用「按项目」显示。运行一条测试会话，查看任务状态。没有任务时任务栏会自动隐藏。只导入主题无法新增上述交互。
+需要 Python 3.9+ 和本机官方桌面应用。检查通过后，导入 `dist/task-shelf.json`，再从「查看 → 使用自定义前端」选择 `dist/frontend`。自定义前端可以访问会话和命令，请在审阅后启用。升级前先切回内置前端。[安装、图标与恢复步骤](docs/install.md)
 
-[自定义前端官方指南](https://github.com/pingdotgg/t3code/blob/main/docs/user/custom-frontends.md) · [跨模型交接官方说明](https://t3.codes/docs/portable-handoffs)
+## 只想试跨模型交接？
 
-### 版本、主题和恢复
-
-- 只验证兼容性可运行 `python3 build.py --check`。自定义安装位置可传 `--app "/路径/T3 Code.app"`。重新构建请指定新目录，例如 `--output dist/v2`，并在桌面端重新选择。
-- 公开版采用独立编写的蓝灰分区样式。想使用个人已有的双模式主题配色，可以传 `--palette "/路径/主题.json"`。仅读取 canvas、accent、colors、variants，不导入其 CSS。新建会话标题中的项目名与下划线采用蓝色，悬停或展开菜单时虚线变为实线。
-- 前端是固定版本的本机副本。桌面端升级前建议先在「查看」中切回内置前端，再选回原主题。新版需要重新适配。校验不通过时请保留内置界面，勿跳过版本检查。切回后可删除自己生成的输出目录。
-- 侧栏会在本机保存会话标识、运行标识和阅读状态。评测器只读指定的本地 JSON。项目不含聊天记录、应用安装包或遥测服务。启用回读规则会让当前接手模型接触更多历史文本，请先确认该模型可以处理这些内容。
-
-### 可选的 macOS App 图标
-
-<img src="icons/t3-task-shelf.png" alt="蓝灰渐变的 T3 图标" width="104" height="104">
-
-[下载 macOS 图标（ICNS）](https://raw.githubusercontent.com/Novpointen/t3-task-shelf/main/icons/t3-task-shelf.icns) · [1024 × 1024 PNG](icons/t3-task-shelf.png) · [SVG 源文件](docs/optional-icon.svg)
-
-图标可单独使用，构建脚本不会自动更换它。在 Finder 的「应用程序」中选中 T3 Code，按 ⌘I 打开「显示简介」，把下载的 ICNS 文件拖到窗口左上角的小图标上。要恢复默认图标，选中同一位置的小图标并按 Delete。若 Dock 仍显示旧图标，请退出并重新打开应用。
-
-## 开发与验证
+以下示例只用 Python 标准库和虚构数据，无需安装 T3 Code 或配置模型密钥。
 
 ```sh
-python3 handoff/test_audit.py
-python3 handoff/audit.py handoff/example.json
-python3 build.py --check
+python3 handoff/relay.py
 ```
 
-侧栏逻辑见 [shelf.js](sidebar/shelf.js)，版本适配见 [patch.py](sidebar/patch.py)。如要适配新版本，请单独核对新构建的选择器、原生事件和导航逻辑，补上回归测试。提交问题时请使用虚构数据，不要附带真实会话、访问令牌或构建产物。
+用户把甲场从 09:40 改到 10:25，随后又改到 10:40。示例会显示补回的原话、旧草稿被暂停的原因，以及一次超时后的核对结果。最终草稿应为 **10:40**，写入 **1** 次。
+
+| 想做什么 | 入口 |
+| --- | --- |
+| 让接手模型按要求回读当前会话 | [可选的全局规则](handoff/global-rule.md) |
+| 用自己的程序补齐遗漏原话、验证草稿操作 | [本地 Harness 和读取适配器](handoff/README.md) |
+| 检查答复是否用对更正、写入是否越界 | [离线评测与虚构样例](handoff/README.md#离线评测工具) |
+
+侧栏不会自动安装规则或拦截工具。Harness 仅控制示例里的内存草稿。[实验方法与局限](handoff/pilot/README.md)
+
+## 开发与反馈
+
+运行 `python3 -m unittest discover -s handoff` 测试交接逻辑。侧栏测试由 `python3 build.py --check` 执行。提交问题时请附 T3 版本、复现步骤与虚构数据，勿上传真实会话、凭据或应用包。
 
 ## 许可与来源
 

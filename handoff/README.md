@@ -1,5 +1,35 @@
 # 跨模型交接的回读与复核
 
+## 本地交接 Harness
+
+运行下列命令只需要 Python 3.9+，不连接模型或 T3 服务。
+
+```sh
+python3 handoff/relay.py
+python3 handoff/relay.py handoff/snapshot.json
+python3 -m unittest discover -s handoff
+```
+
+第一条演示保存草稿。收到新要求时返回 `refresh-context`，仅补交新消息。模拟一次已写入但回执超时的操作，接下来依次返回 `unknown`、`reconcile-first`、`confirmed-saved`、`already-saved`。草稿最终只改一次。第二条读取[虚构快照](snapshot.json)，仅生成交接包。输出包含用户原文，请勿把私人快照或输出提交到仓库。
+
+**补回原话**　宿主把当前会话按位置递增传给 [Relay](relay.py)。`visible` 只放接手方确实收到的完整消息 ID 与全文，未知时留空。只要 ID 或全文不一致，原始用户消息就会进入 `recover`，保留顺序。模型建议不会变成用户要求。宿主将实查的交付进度放入 `verified`。增量模式要求同一接手方已可靠收到上一包，丢包、换会话或换接手方时改用全量模式。程序不判断自然语言冲突，不保证模型会采纳更正。
+
+**接入现有读取工具**　从 handoff 目录导入以下代码。宿主需自行传入经授权的同步读取函数，返回 T3 的 structuredContent。仓库不附访问凭据，也不自动安装到 T3。
+
+```python
+from collect import collect
+
+def recover(thread_id, read, visible, verified):
+    relay = collect(thread_id, read, max_calls=128)
+    return relay.packet(visible, verified)
+```
+
+[读取适配器](collect.py) 从 -1 按游标遍历当前会话的 messages，按返回的偏移量补齐截断用户消息。分叉历史可以出现在当前视图中，不跟随来源 ID 请求父会话。读取动作本身也会更新活动计数，因此比较两次扫描的消息 ID、顺序、角色与用户原文。页链异常、超预算或内容变化会停止，宿主应重新核对。双扫增加读取成本，无法替代原子快照。只检测可见消息范围，不能证明服务端没有漏项。助手原文、附件、工具状态与推理均不进入补读包。依赖助手提议的「按第二版做」仍需要人工或模型对照原文。
+
+**写入前检查**　DraftHost 只模拟一个进程内的一份草稿，授权由独立宿主提供，绑定版本、目标与文本。发包记录仅表示已生成，不能证明模型看懂。超时后先核对草稿状态，未写入需重新授权，版本冲突则保留暂停。此实现没有远端事务、跨进程持久化或 T3 全局工具控制权，不能直接用于真实发送、支付或发布。
+
+[12 题输入对照与复算](pilot/README.md) 单独测量模型在缺失和补回更正时的答复。下方旧评测器只评单一快照的全量读取轨迹，不能直接用于给增量交接评分。
+
 ## 使用全局规则
 
 阅读 [global-rule.md](global-rule.md)，确认工作环境允许向接手模型提供当前对话历史后，把这段文字分别合并到每个接手模型实际加载的指令文件。保留原有规则。作者验证时使用 Codex 的 `~/.codex/AGENTS.md` 和 Antigravity 配置关联的 `~/.gemini/AGENTS.md`。路径因安装方式而异。移除该段即可停用，侧栏安装器不会修改任何指令文件。
