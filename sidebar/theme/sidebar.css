@@ -7,6 +7,19 @@ a:is([aria-label="T3 Code home"],[aria-label="T3 Code 首页"])::after { --o: #7
   --o2: #2F5EB9;
   --o3: #254B97;
 }
+/* Keep the settle label and checkmark in sync, including on hover. */
+:is([aria-label="Settle thread"], [aria-label="搞定"]) {
+  --o: #2F5EB9;
+  --o4: var(--o);
+  &:hover {
+    --o: #254B97;
+    background: color-mix(in srgb, currentColor 14%, transparent) !important;
+  }
+}
+.dark :is([aria-label="Settle thread"], [aria-label="搞定"]) {
+  --o: #71A1FE;
+  &:hover { --o: #99BDFF; }
+}
 /* Match project rows and pinned heading in the local task shelf. */
 [data-local-task-shelf] {margin:0 0 2px!important}
 [data-local-task-shelf] > button {font-family:inherit!important;line-height:1.3!important;border-radius:10px!important}
