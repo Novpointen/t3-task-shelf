@@ -7,7 +7,7 @@ function T3ShelfRead() {
   } catch {}
   return {};
 }
-function T3ShelfCompute(threads, visits, saved, viewKey, click) {
+function T3ShelfCompute(threads, visits, saved, viewKey, click, projectVisit) {
   const next = {...saved}, list = [], seen = new Set();
   // Keep a viewed result until another conversation actually becomes visible.
   // A modal, a temporary empty route, or changing sidebar entry is not a switch.
@@ -42,9 +42,10 @@ function T3ShelfCompute(threads, visits, saved, viewKey, click) {
         if (!v1(row)) delete next[key];
         continue;
       }
-      const viewing = (current && prev.state==='viewing') ||
-        (viewKey===key && click?.key===key && click.stamp===stamp);
-      if (!viewing && !(current && prev.state === 'pending') && !v1(row)) {
+      const project = !failed && run.status==='completed' && viewKey===key && projectVisit===key;
+      const viewing = !project && ((current && prev.state==='viewing') ||
+        (viewKey===key && click?.key===key && click.stamp===stamp));
+      if (!viewing && !(current && ['pending','viewing'].includes(prev.state)) && !v1(row)) {
         delete next[key];
         continue;
       }
@@ -59,20 +60,63 @@ function T3ShelfCompute(threads, visits, saved, viewKey, click) {
   list.sort((a,b)=>Number(b.live)-Number(a.live) || b.time-a.time);
   return {list,next};
 }
-// Mark only navigation from the local shortcut, scoped to this history entry.
-// Normal project clicks also report a visit but must retain native navigation.
-function T3ShelfOpen(open, ref, fromShelf = false) {
+// Keep the origin on the history entry, including same-thread navigation.
+function T3ShelfOpen(open, ref, origin = false) {
   const key = ql(ref);
-  const nav = fromShelf ? open(ref, {t3LocalTaskShelfKey:key}) : open(ref);
+  const nav = origin===true ? open(ref, {t3LocalTaskShelfKey:key}) :
+    origin==="project" ? open(ref, {t3LocalProjectKey:key}) : open(ref);
   window.dispatchEvent(new CustomEvent('t3-local-shelf-open',{detail:{key,nav}}));
   return nav;
 }
-function T3UseTasks(enabled,pins,active,working,viewKey) {
+function T3ProjectVisit(location) {
+  return location.state?.t3LocalProjectKey ?? null;
+}
+function T3ShelfWatchEnd(key,stamp,seen) {
+  // Only sample while a completed project result is pending. Require a
+  // stable end across layout/scroll restoration, including short answers.
+  let previous=null;
+  function reset(){previous=null;}
+  function check() {
+    if (document.visibilityState!=='visible' || !document.hasFocus()) return reset();
+    const root=Array.from(document.querySelectorAll('[data-t3-result]')).find(el=>
+      el.dataset.threadFindKey===key && el.dataset.t3Result===stamp && !el.dataset.timelineLoading);
+    const node=root?.querySelector('.messages-timeline-scroll');
+    if (!node?.clientHeight || !node.checkVisibility({visibilityProperty:true,opacityProperty:true}) ||
+        !node.querySelector('[data-timeline-row-id]') ||
+        node.scrollHeight-node.clientHeight-node.scrollTop>2) return reset();
+    if (previous?.node!==node || previous.height!==node.scrollHeight ||
+        previous.viewport!==node.clientHeight) {
+      previous={node,height:node.scrollHeight,viewport:node.clientHeight,since:performance.now()};
+    } else if (performance.now()-previous.since>=800) {
+      stop();
+      seen();
+    }
+  }
+  const timer=setInterval(check,200);
+  window.addEventListener('blur',reset);
+  function stop(){
+    clearInterval(timer);
+    window.removeEventListener('blur',reset);
+  }
+  check();
+  return stop;
+}
+function T3UseTasks(enabled,pins,active,working,viewKey,projectVisit) {
   const visits = Lm(Kue);
   const [saved,setSaved] = Z.useState(T3ShelfRead);
   const [click,setClick] = Z.useState(null);
-  const {list,next} = Z.useMemo(()=>T3ShelfCompute(enabled?[...pins,...active,...working]:[],visits,saved,viewKey,click),
-    [enabled,pins,active,working,visits,saved,viewKey,click]);
+  const {list,next} = Z.useMemo(()=>T3ShelfCompute(enabled?[...pins,...active,...working]:[],visits,saved,viewKey,click,projectVisit),
+    [enabled,pins,active,working,visits,saved,viewKey,click,projectVisit]);
+  const stamp = viewKey===projectVisit && list.find(item=>item.key===viewKey &&
+    !item.live && item.thread.latestRun.status==='completed')?.stamp;
+  Z.useLayoutEffect(()=>{
+    if (!stamp) return;
+    return T3ShelfWatchEnd(viewKey,stamp,()=>setSaved(current=>{
+      const mark=current[viewKey];
+      if (mark?.id!==stamp || mark.state!=='pending') return current;
+      return {...current,[viewKey]:{id:stamp,state:'read'}};
+    }));
+  },[viewKey,stamp]);
   Z.useLayoutEffect(()=>{
     if (click && (viewKey===click.key || (viewKey!=null && viewKey!==click.from))) setClick(null);
     const value = JSON.stringify(next);

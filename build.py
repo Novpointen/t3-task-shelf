@@ -10,12 +10,14 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from sidebar.patch import patch
+from sidebar.patch import patch, patch_timeline
 
 ROOT = Path(__file__).resolve().parent
 UI = ROOT / 'sidebar'
 VERSION = '0.1.17'
 ENTRY = Path('assets/main-B7818G9c.js')
+TIMELINE = Path('assets/ReadOnlyThreadTimeline-BCtL8Kp0.js')
+TIMELINE_HASH = 'b77988dfcc9faba5bc286ca91d4725841e61bc66e4659e45c0906ebd6d0acd30'
 EXPECTED = 'd4d47eaa38344f01371e371266cdda4de4ddefdb2318edd819f6d95f714582e8'
 
 
@@ -65,12 +67,13 @@ def build_theme(palette=None):
     return json.dumps(theme, ensure_ascii=False, indent=2) + '\n'
 
 
-def test(node, stock, patched):
+def test(node, stock, patched, timeline):
     env = dict(os.environ, ELECTRON_RUN_AS_NODE='1', STOCK_ENTRY=str(stock),
-               PATCHED_ENTRY=str(patched))
+               PATCHED_ENTRY=str(patched), PATCHED_TIMELINE=str(timeline))
     def run(*args, **kwargs):
         subprocess.run([node, *args], cwd=UI, env=env, check=True, **kwargs)
     run('--input-type=module', '--check', input=patched.read_bytes())
+    run('--input-type=module', '--check', input=timeline.read_bytes())
     for script in sorted((UI / 'tests').glob('test*.cjs')):
         run(script)
 
@@ -107,8 +110,12 @@ def main():
         stock = work / 'stock.js'
         shutil.copyfile(entry, stock)
         entry.write_text(patch(stock.read_text(), (UI / 'shelf.js').read_text()))
+        timeline = frontend / TIMELINE
+        if hashlib.sha256(timeline.read_bytes()).hexdigest() != TIMELINE_HASH:
+            parser.error('Unrecognized timeline bundle. No patch applied.')
+        timeline.write_text(patch_timeline(timeline.read_text()))
         (result / 'task-shelf.json').write_text(build_theme(args.palette))
-        test(node, stock, entry)
+        test(node, stock, entry, timeline)
         if not args.check:
             result.rename(out)
             print('Frontend folder:', out / 'frontend')

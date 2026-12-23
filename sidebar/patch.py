@@ -2,6 +2,26 @@
 
 Anchor snippets from T3 Code © 2026 T3 Tools Inc. See licenses/t3-code.txt.
 """
+def patch_timeline(s):
+    # B3 memoizes the virtual list wrapper. Invalidate it when the loaded
+    # result changes, even if its child elements are reused.
+    replacements = [
+        ('var B3=(0,$.memo)(function(e){let t=(0,Q.c)(495)',
+         'var B3=(0,$.memo)(function(e){let t=(0,Q.c)(496)'),
+        ('let Ls;t[478]!==co||t[479]!==At',
+         'let t3Result=!Jt&&!lt&&!Ue&&!p&&ar.length&&V?.status==="completed"'
+         '&&V.completedAt?V.runId:void 0,Ls;t[495]!==t3Result||t[478]!==co||t[479]!==At'),
+        ('"data-thread-find-key":At,"data-timeline-loading":xs',
+         '"data-thread-find-key":At,"data-t3-result":t3Result,"data-timeline-loading":xs'),
+        ('t[484]=Is,t[485]=Ls', 't[484]=Is,t[485]=Ls,t[495]=t3Result'),
+    ]
+    for before, after in replacements:
+        if s.count(before) != 1:
+            raise ValueError('Unexpected timeline layout near ' + repr(before))
+        s = s.replace(before, after)
+    return s
+
+
 def patch(s, shelf):
     def change(a,b):
         nonlocal s
@@ -11,8 +31,8 @@ def patch(s, shelf):
     # Leave native pinned rows, folder contents, overflow counts and keyboard order intact.
     # Use the actual displayed conversation. The reveal key is deliberately null
     # for task shortcuts, and the active row may instead be a parent conversation.
-    change('activeKeys:Tr}=ode({projectScopeKey:tn,','activeKeys:Tr}=ode({viewKey:Pt??(Ce?.kind==="draft"?"draft:"+Ce.draftId:null),projectScopeKey:tn,')
-    change('settledThreads:L}=M,R;t[2]', 'settledThreads:L}=M,t3Tasks=T3UseTasks(d!==null,N,P,F,e.viewKey),R;t[2]')
+    change('activeKeys:Tr}=ode({projectScopeKey:tn,','activeKeys:Tr}=ode({viewKey:Pt??(Ce?.kind==="draft"?"draft:"+Ce.draftId:null),projectVisit:vd(y.stores.location,T3ProjectVisit),projectScopeKey:tn,')
+    change('settledThreads:L}=M,R;t[2]', 'settledThreads:L}=M,t3Tasks=T3UseTasks(d!==null,N,P,F,e.viewKey,e.projectVisit),R;t[2]')
     change('projectFolders:ie,toggleProjectFolder:G,','t3Tasks,projectFolders:ie,toggleProjectFolder:G,')
     change('projectFolders:dr,toggleProjectFolder:fr,','t3Tasks,projectFolders:dr,toggleProjectFolder:fr,')
     # Observe history state even for clicks between two rows with the same URL.
@@ -24,8 +44,13 @@ def patch(s, shelf):
     change('let te=AJ(ee),ne=pne()', 'let te=AJ(ee)&&!e.localTask,ne=pne()')
     hook='else switch(e.marker){case`pinned-header`:'
     change(hook,hook+"if(dr!==null)a.push((0,Q.jsx)(T3TaskShelf,{tasks:t3Tasks,renderRow:t,open:Ai,click:Ji,activeKey:t3Shortcut},'t3-local-task-shelf'));")
-    change('Ji=hr((e,t)=>{if(Dee(e.target))', 'Ji=hr((e,t,fromShelf=false)=>{if(Dee(e.target))')
-    change('if(Ai(t),Pt!==r)return;', 'if(T3ShelfOpen(Ai,t,fromShelf===true),Pt!==r)return;')
+    change('Ji=hr((e,t)=>{if(Dee(e.target))', 'Ji=hr((e,t,origin=false)=>{if(Dee(e.target))')
+    change('if(Ai(t),Pt!==r)return;', 'if(T3ShelfOpen(Ai,t,origin),Pt!==r)return;')
+    change('t=(t,n,r)=>{let i=ql(dc(t.environmentId,t.id)),a=n===`active`',
+           't=(t,n,r,project=false)=>{let i=ql(dc(t.environmentId,t.id)),a=n===`active`')
+    change('onThreadClick:Ji,onThreadActivate:Ai,onStartRename:Hi',
+           'onThreadClick:project?((event,ref)=>Ji(event,ref,"project")):Ji,'
+           'onThreadActivate:project?(ref=>T3ShelfOpen(Ai,ref,"project")):Ai,onStartRename:Hi')
     # Preserve the task label within the native hover-to-actions slot.
     change('Ht=tg({title:S.title,statusLabel:M?', 'Ht=tg({title:S.title,statusLabel:e.localTask?e.localTask.label:M?')
     change('children:[f,r?mn:null,an,qt,', 'children:[e.localTask?(0,Q.jsx)("span",{"aria-hidden":true,style:{position:"absolute",insetInlineStart:15,width:7,height:7,borderRadius:"50%",backgroundColor:e.isActive?"currentColor":e.localTask.color,pointerEvents:"none"}}):f,r?mn:null,an,qt,')
@@ -67,6 +92,7 @@ def patch(s, shelf):
     heading,rows=folder.split('for(let r of e.threads)')
     heading=heading.replace('a.push(', 'target.push(')
     rows=rows.replace('a.push(', 'items.push(')
+    rows=rows.replace('t(r,`active`,n)', 't(r,`active`,n,!recent)')
     change(native+end,'''{
      const projectRows=[],recentRows=[];
      for(let e of dr){
