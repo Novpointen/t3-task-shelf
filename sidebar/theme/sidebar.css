@@ -2,6 +2,7 @@
 a:is([aria-label="T3 Code home"],[aria-label="T3 Code 首页"])::after { --o: #71A1FE; }
 :root:not(.dark) a:is([aria-label="T3 Code home"],[aria-label="T3 Code 首页"])::after { --o: #2F5EB9; }
 [data-slot="sidebar"] :is([aria-label="New thread"],[aria-label="新建会话"]),
+[data-slot="toast-viewport"] > :has([data-slot="toast-icon"] .text-success-foreground) [data-slot="toast-action"],
 [data-chat-composer-form] :is(button[type=submit],button.isolate.rounded-full) {
   --o: #3668C6;
   --o2: #2F5EB9;
