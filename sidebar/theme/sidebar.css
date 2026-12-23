@@ -165,10 +165,21 @@ div.isolate:has(>div.shrink-0>[data-t3-pick-project]) {
   }
 }
 
-/* Align unbadged pinned cards with their heading. */
-[data-t3-slide="pins"] [data-testid="sidebar-row-card"] > div:last-child:not(:has(> div:first-child > .size-4)) {
-  grid-template-columns:0 auto minmax(0,1fr) auto !important;
-  padding-left:7px !important;
-  & > div:nth-child(3) { grid-column:2/5 !important; justify-content:flex-start !important; }
-  & > div:nth-child(3) > :last-child { margin-left:auto !important; }
+/* Compact pinned conversations, retaining the provider and native actions. */
+[data-t3-slide="pins"] [data-testid="sidebar-row-card"] > div:last-child {
+  grid-template-rows:20px !important;
+  grid-template-columns:24px minmax(0,1fr) auto auto !important;
+  row-gap:0 !important;
+  &:not(:has(> div:first-child > .size-4)) {
+    grid-template-columns:0 minmax(0,1fr) auto auto !important;
+    padding-left:7px !important;
+  }
+  & > div:first-child > .size-4 { grid-row:1 !important; }
+  & > div:first-child > span.text-secondary-label { display:none !important; }
+  & > div:nth-child(2) > :first-child { grid-column:2 !important; }
+  & > div:nth-child(2) > :not(:first-child,.sr-only) { display:none !important; }
+  & > div:nth-child(3) {
+    grid-column:3 !important; grid-row:1 !important;
+    & > :not(:last-child) { display:none !important; }
+  }
 }
