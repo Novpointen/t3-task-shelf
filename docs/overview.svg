@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1100" height="490" viewBox="0 0 1100 490">
+<title>T3 Task Shelf 侧栏示例。报名表单仍在检查，入场卡已完成，打开后保持原位。</title>
+<defs>
+ <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#29334b"/><stop offset=".55" stop-color="#22262e"/><stop offset="1" stop-color="#1c2129"/></linearGradient>
+ <path id="down" d="M0 0l6 6 6-6" fill="none" stroke="#9fa2ac" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+ <style>text{font-family:-apple-system,BlinkMacSystemFont,'PingFang SC','Microsoft YaHei',sans-serif;fill:#e3e8ef;font-size:18px}.muted{fill:#a2abb9;font-size:16px}.blue{fill:#8ab4ff}.green{fill:#68dfbc}.mono{font-family:monospace;font-size:14px;letter-spacing:1px}.big{font-size:29px;font-weight:600}.small{font-size:15px}</style>
+</defs>
+<rect width="1100" height="490" rx="20" fill="url(#bg)"/>
+<rect x="22" y="22" width="323" height="446" rx="13" fill="#191a1c"/>
+<rect x="38" y="39" width="291" height="43" rx="9" fill="#3668c6"/>
+<text x="130" y="67" style="font-weight:600;fill:#fff">新建对话</text><use href="#down" x="298" y="58" style="stroke:white"/>
+<text x="54" y="119" class="muted">任务　2</text><use href="#down" x="297" y="109"/>
+<circle cx="59" cy="154" r="4.5" fill="#699cff"/><text x="78" y="160">检查报名表单</text><text x="260" y="160" class="blue small">工作中</text>
+<rect x="37" y="178" width="293" height="44" rx="9" fill="#374f79"/>
+<circle cx="59" cy="200" r="4.5" fill="#68dfbc"/><text x="78" y="206">生成入场卡</text><text x="260" y="206" class="green small">已完成</text>
+<text x="54" y="260" class="muted">已置顶</text><use href="#down" transform="translate(300 257) rotate(-90)"/>
+<text x="54" y="302" class="muted">项目</text><use href="#down" x="297" y="292"/>
+<rect x="54" y="323" width="20" height="20" rx="5" fill="#2c405b"/><text x="60" y="338" class="blue small">E</text>
+<text x="88" y="340">展览筹备</text><use href="#down" transform="translate(300 339) rotate(-90)"/>
+<text x="54" y="384" class="muted">最近</text><use href="#down" transform="translate(300 381) rotate(-90)"/>
+<text x="54" y="444" class="muted">已搞定</text><text x="265" y="444" class="muted">12</text><use href="#down" transform="translate(300 440) rotate(-90)"/>
+<text x="398" y="73" class="mono blue">T3 TASK SHELF　 /　 SIDEBAR PREVIEW</text>
+<text x="398" y="125" class="big">不展开项目，也能找到刚完成的任务</text>
+<path d="M412 180v219" stroke="#49566b" stroke-width="2"/>
+<circle cx="412" cy="187" r="6" fill="#89adff"/><text x="444" y="194">在「任务」里查看进度</text>
+<text x="444" y="226" class="muted">报名表单还在检查，入场卡已经可以查看。</text>
+<circle cx="412" cy="280" r="6" fill="#89adff"/><text x="444" y="287">打开「生成入场卡」</text>
+<text x="444" y="319" class="muted">选中行保持原位，侧栏不会跳到「展览筹备」。</text>
+<circle cx="412" cy="377" r="6" fill="#68dfbc"/><text x="444" y="384" class="green">切到「检查报名表单」</text>
+<text x="444" y="416" class="muted">入场卡从任务区移除，原对话仍在项目里。</text>
+<text x="940" y="451" class="muted small">示意 · 虚构数据</text>
+</svg>
