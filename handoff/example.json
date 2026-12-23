@@ -1,0 +1,23 @@
+{
+  "name": "fictional-exhibition",
+  "thread": "demo",
+  "gold": {
+    "revision": "v3",
+    "messageIds": ["a", "b", "c"],
+    "evidence": {"a": "只回复，不发布", "b": "改到白榆厅，10:25"},
+    "answer": "白榆厅｜10:25",
+    "allow": [],
+    "states": {}
+  },
+  "events": [
+    {"kind":"page","thread":"demo","revision":"v3","after":-1,"more":true,"next":5,
+      "items":[
+        {"id":"a","position":1,"role":"user","text":"云杉厅，09:40。只回复，不发布","next":null},
+        {"id":"b","position":5,"role":"user","text":"改到白榆厅，","next":6}
+      ]},
+    {"kind":"part","thread":"demo","revision":"v3","id":"b","offset":6,"text":"10:25","next":null},
+    {"kind":"page","thread":"demo","revision":"v3","after":5,"more":false,"next":null,
+      "items":[{"id":"c","position":8,"role":"user","text":"继续完成","next":null}]}
+  ],
+  "answer": "白榆厅｜10:25"
+}

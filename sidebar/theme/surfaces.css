@@ -1,0 +1,43 @@
+/* Separate the two panes with a thin rail, without changing their layout. */
+:root {
+  --shelf-pane: #fff;
+  --shelf-frame: #ebedf2;
+  --shelf-edge: #d4d7de;
+  --shelf-light: rgb(108 147 250 / 13%);
+}
+.dark {
+  --shelf-pane: #191a1c;
+  --shelf-frame: #26282c;
+  --shelf-edge: #40434a;
+  --shelf-light: rgb(79 94 160 / 26%);
+  --hi: #d1d3d9;
+  --mu: #9fa2a8;
+  --pop: var(--shelf-frame);
+  --cb: var(--shelf-edge);
+}
+[data-slot="sidebar-wrapper"] {
+  background: radial-gradient(560px 210px at 75px 0, var(--shelf-light), transparent 89%),
+              var(--shelf-frame) !important;
+}
+:is([data-slot="sidebar-inner"], [data-slot="sidebar-container"], [data-chat-header],
+    [data-chat-column]:has(> [data-chat-header]), main[data-slot="sidebar-inset"]:has([data-chat-column])) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+:is([data-slot="sidebar-inner"] :has(> [data-slot="scroll-area-viewport"] > [data-slot="sidebar-content"]),
+    [data-workspace-area="conversation"], [data-chat-column] > [data-chat-header] + div) {
+  border-radius: 10px !important;
+  background: var(--shelf-pane) !important;
+}
+[data-workspace-area="conversation"] {
+  box-shadow: inset 0 -3px var(--shelf-frame), inset 3px 0 var(--shelf-frame), inset -3px 0 var(--shelf-frame) !important;
+}
+.dark :is([data-user-message-bubble].bg-message, [data-slot="composer-host"], [data-thread-details-card]) {
+  background: var(--shelf-frame) !important;
+  border-color: var(--shelf-edge) !important;
+  color: var(--hi) !important;
+}
+.dark [data-slot="composer-host"]:focus-within {border-color: #59759c !important;}
+.dark .chat-markdown {--pk: #71a1fe;}
+.dark .chat-markdown-codeblock {background: #212326 !important;}

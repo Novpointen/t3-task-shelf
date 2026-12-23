@@ -1,0 +1,25 @@
+'use strict';
+const fs=require('node:fs'),assert=require('node:assert/strict');
+const Z={createElement:(tag,props,...children)=>({tag,props,children}),cloneElement:(b,props)=>({...b,props:{...b.props,...props}}),useRef:v=>({current:v})};
+const events=[];
+let available=true;
+const yH=()=>({scratchEnvironmentId:id=>available?id:null,startScratchThread:async e=>events.push(['scratch',e])});
+const m2=()=>({activeThread:{environmentId:'machine',projectId:'old-project'}});
+const tC=()=>({isMobile:false});
+const s1=event=>events.push(event.open);
+const T3NewChat=eval(fs.readFileSync('shelf.js','utf8')+';T3NewChat');
+const button={props:{onClick:()=>events.push('shift'),disabled:false}};
+(async()=>{
+ const [main,arrow]=T3NewChat({button}).children;
+ await Promise.all([main.props.onClick({}),main.props.onClick({})]);
+ assert.deepEqual(events,[['scratch','machine']]);
+ arrow.props.onClick({});
+ assert.equal(events.pop(),'new-thread-in');
+ await main.props.onClick({shiftKey:true});
+ assert.equal(events.pop(),'shift');
+ available=false;
+ await T3NewChat({button}).children[0].props.onClick({});
+ assert.equal(events.pop(),'new-thread-in');
+ assert.equal(events.length,1);
+ console.log('PASS: no project by default, double-click guard, picker, Shift-click, unavailable scratch environment');
+})().catch(e=>{console.error(e);process.exitCode=1});

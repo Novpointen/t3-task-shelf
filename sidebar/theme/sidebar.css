@@ -1,0 +1,174 @@
+/* Blue wordmark and primary actions. */
+a:is([aria-label="T3 Code home"],[aria-label="T3 Code 首页"])::after { --o: #71A1FE; }
+:root:not(.dark) a:is([aria-label="T3 Code home"],[aria-label="T3 Code 首页"])::after { --o: #2F5EB9; }
+[data-slot="sidebar"] :is([aria-label="New thread"],[aria-label="新建会话"]),
+[data-chat-composer-form] :is(button[type=submit],button.isolate.rounded-full) {
+  --o: #3668C6;
+  --o2: #2F5EB9;
+  --o3: #254B97;
+}
+/* Match project rows and pinned heading in the local task shelf. */
+[data-local-task-shelf] {margin:0 0 2px!important}
+[data-local-task-shelf] > button {font-family:inherit!important;line-height:1.3!important;border-radius:10px!important}
+[data-local-task-shelf] > button {height:36px!important;padding:12px 16px 4px!important;gap:6px!important;font-size:13.5px!important;font-weight:500!important;color:var(--mu)!important}
+[data-local-task-shelf] > button > span {font-size:12px!important}
+
+/* Immediate hover feedback for task rows, before selection. */
+[data-local-task-shelf] [data-testid="sidebar-row-folder"]:hover {
+  opacity:1 !important;
+  transition-duration:0s !important;
+}
+[data-local-task-shelf] [data-testid="sidebar-row-folder"]:hover:not(.bg-sidebar-row-active):not(.bg-sidebar-row-selected) {
+  background-color:var(--sidebar-row-hover, var(--secondary)) !important;
+  color:var(--sidebar-foreground) !important;
+}
+[data-local-task-shelf] [data-testid="sidebar-row-folder"]:hover .tabular-nums:has(+ span button) {
+  visibility:hidden !important;
+  pointer-events:none !important;
+  position:absolute !important;
+}
+[data-local-task-shelf] [data-testid="sidebar-row-folder"]:hover .tabular-nums + span:has(button) {
+  position:static !important;
+  opacity:1 !important;
+  pointer-events:auto !important;
+  transition-duration:0s !important;
+}
+
+/* Keep section titles outside project buttons and their hover controls. */
+[data-testid="sidebar-pinned-divider"]:has(~ [data-testid="sidebar-project-folder"]):not(:has(~ [data-local-projects])):not(:has(.sidebar-drag-boundary-label)) {
+  height:auto !important;
+  margin-bottom:-8px !important;
+}
+[data-testid="sidebar-pinned-divider"]:has(~ [data-testid="sidebar-project-folder"]):not(:has(~ [data-local-projects])):not(:has(.sidebar-drag-boundary-label))::before {
+  content:"项目";
+  display:flex;
+  align-items:center;
+  padding:12px 14px 4px;
+}
+[data-local-task-shelf] > button,
+[data-local-projects] > button,
+[data-local-pins] > button,
+[data-testid="sidebar-recent-section"] > button,
+[data-testid="sidebar-pinned-header"]:has(+li[data-thread-item])::before,
+[data-testid="sidebar-pinned-divider"]:has(~ [data-testid="sidebar-project-folder"]):not(:has(~ [data-local-projects]))::before {
+  box-sizing:border-box !important;
+  height:36px !important;
+  font-family:inherit !important;
+  font-size:13.5px !important;
+  font-weight:500 !important;
+  line-height:20px !important;
+  color:var(--mu) !important;
+}
+
+[data-testid="sidebar-recent-section"] > button {
+  padding:12px 16px 4px !important;
+  gap:6px !important;
+  border-radius:10px !important;
+}
+[data-testid="sidebar-recent-section"] > button > svg:last-child {
+  width:13px; height:13px; color:inherit;
+}
+[data-testid="sidebar-recent-section"] > span.absolute { top:8px; right:32px }
+
+/* Sidebar disclosure motion. Respect the system accessibility setting. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-t3-slide] {
+    transition: grid-template-rows 210ms cubic-bezier(.22,.78,.25,1), margin-bottom 210ms ease;
+  }
+  [data-t3-slide] > div > ul {
+    opacity: 1;
+    translate: 0 0;
+    transition: opacity 165ms ease-out, translate 210ms cubic-bezier(.22,.78,.25,1);
+  }
+  [data-t3-slide][aria-hidden="true"] {
+    transition-duration: 175ms;
+  }
+  [data-t3-slide][aria-hidden="true"] > div > ul {
+    opacity: 0;
+    translate: 0 -6px;
+    transition: opacity 140ms ease-in, translate 175ms ease-in;
+  }
+  :is([data-local-task-shelf],[data-local-projects],[data-local-pins]) > button > svg {
+    transition: transform 190ms cubic-bezier(.22,.78,.25,1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is([data-testid="sidebar-project-folder"],[data-testid="sidebar-recent-section"]) > button > svg:last-child {
+    transition: none !important;
+  }
+}
+
+/* Keep only the Recent and Settled header surfaces clear on hover. */
+[data-testid="sidebar-recent-section"] > button[data-project-folder]:hover:not([data-thread-move-over="true"]),
+[data-testid="sidebar-settled-header"] [data-testid="sidebar-settled-shelf-toggle"]:hover {
+  background-color: transparent !important;
+}
+
+/* New chat and the project picker share a single row. */
+div.isolate:has(>div.shrink-0>[data-t3-pick-project]) {
+  display:grid !important;
+  grid-template-columns:minmax(0,1fr) 36px !important;
+  gap:4px 0 !important;
+  & > div:not(.shrink-0) {grid-column:1 / -1;}
+  & > div.shrink-0 > [data-t3-new-main] {
+    grid-column:1; border-radius:8px 0 0 8px !important;
+    &::before {content:none !important;}
+  }
+  & > div.shrink-0 > button[data-t3-pick-project] {
+    order:5;grid-column:2;
+    height:36px !important; min-height:36px !important; max-height:36px !important;
+    margin-top:8px !important; padding:0 !important;justify-content:center !important;
+    color:#fff !important; background:#3668C6 !important;
+    border-radius:0 8px 8px 0 !important;
+    box-shadow:inset 1px 0 rgba(255,255,255,.24),0 1px 2px rgba(0,0,0,.2);
+    &:hover {background:#2F5EB9 !important;}
+    &:active {background:#254B97 !important;}
+    &:focus-visible {outline:2px solid white;outline-offset:-3px;}
+  }
+}
+
+[data-local-projects] > button[aria-label="新建项目"] > svg {
+  width: 12px !important;
+  height: 12px !important;
+}
+
+/* Use the same native chevron for Projects, Recent and Settled. */
+:is([data-local-projects], [data-testid="sidebar-recent-section"], [data-testid="sidebar-settled-header"]) > button[aria-expanded] > svg:last-child {
+  width:13px !important;
+  height:13px !important;
+  opacity:1;
+  color:var(--mu);
+  scale:1.25;
+  rotate:0deg;
+  transition: rotate 190ms cubic-bezier(.22,.78,.25,1) !important;
+}
+:is([data-local-projects], [data-testid="sidebar-recent-section"], [data-testid="sidebar-settled-header"]) > button[aria-expanded="false"] > svg:last-child {
+  rotate:-90deg;
+}
+[data-testid="sidebar-settled-header"] > button[data-testid="sidebar-settled-shelf-toggle"] {
+  padding-inline:14px !important;
+  gap:6px !important;
+  & > span[aria-hidden] {order:1;}
+  & > span:not(:first-child, [aria-hidden]) {order:2;color:var(--mu);}
+  & > svg:last-child {order:3;}
+}
+[data-local-projects] > button[aria-label="新建项目"] {opacity:0;}
+[data-local-projects]:hover > button[aria-label="新建项目"],
+[data-local-projects] > button[aria-label="新建项目"]:focus-visible {opacity:1;}
+[data-testid="sidebar-recent-section"] > span.absolute {opacity:0;}
+[data-testid="sidebar-recent-section"] > span.absolute {right:34px;}
+[data-testid="sidebar-recent-section"] > span.absolute svg {width:13.5px !important;height:13.5px !important;}
+[data-testid="sidebar-recent-section"]:is(:hover,:has(button[data-sidebar-action-for]:focus-visible)) > span.absolute {opacity:1;}
+@media (prefers-reduced-motion: reduce) {
+  :is([data-local-projects], [data-testid="sidebar-recent-section"], [data-testid="sidebar-settled-header"]) > button[aria-expanded] > svg:last-child {
+    transition:none !important;
+  }
+}
+
+/* Align unbadged pinned cards with their heading. */
+[data-t3-slide="pins"] [data-testid="sidebar-row-card"] > div:last-child:not(:has(> div:first-child > .size-4)) {
+  grid-template-columns:0 auto minmax(0,1fr) auto !important;
+  padding-left:7px !important;
+  & > div:nth-child(3) { grid-column:2/5 !important; justify-content:flex-start !important; }
+  & > div:nth-child(3) > :last-child { margin-left:auto !important; }
+}
