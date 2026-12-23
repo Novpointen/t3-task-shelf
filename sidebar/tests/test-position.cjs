@@ -22,7 +22,7 @@ const alternate={environmentId:'remote',threadId:target.threadId};
 const requestAnimationFrame=f=>{f();return 1};
 const cancelAnimationFrame=()=>{};
 const __=(arr,opts)=>opts.scopedProjectKeys ? [] : arr;
-function harness(source){
+function createNavigationSimulator(source){
  source=source.slice(source.indexOf('function Cde('));
  const selected=source.indexOf('t3KeepShelf=')!==-1;
  const {Qoe,ese}=eval(revealHelpers(selected?bundle:original)+';({Qoe,ese})');
@@ -39,7 +39,7 @@ function harness(source){
    return {top:viewport.scrollTop,taskTop:tasks.scrollTop,widensScope,row:parts.routeRowThreadKey};
  };
 }
-const render=harness(bundle), before=harness(original);
+const render=createNavigationSimulator(bundle), before=createNavigationSimulator(original);
 const still={top:47,taskTop:22,widensScope:false,row:null};
 T3ShelfOpen(open,target,true);
 assert.deepEqual(y.state.location.params,target);

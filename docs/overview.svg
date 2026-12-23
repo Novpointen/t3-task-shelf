@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1100" height="490" viewBox="0 0 1100 490">
-<title>示例任务。用户查看已完成结果，接手模型读回更正后的时间。</title>
+<title>T3 Task Shelf 侧栏示例。报名表单仍在检查，入场卡已完成，打开后保持原位。</title>
 <defs>
  <linearGradient id="bg" x2="1" y2="1"><stop stop-color="#29334b"/><stop offset=".55" stop-color="#22262e"/><stop offset="1" stop-color="#1c2129"/></linearGradient>
  <path id="down" d="M0 0l6 6 6-6" fill="none" stroke="#9fa2ac" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
@@ -19,14 +19,14 @@
 <text x="88" y="340">展览筹备</text><use href="#down" transform="translate(300 339) rotate(-90)"/>
 <text x="54" y="384" class="muted">最近</text><use href="#down" transform="translate(300 381) rotate(-90)"/>
 <text x="54" y="444" class="muted">已搞定</text><text x="265" y="444" class="muted">12</text><use href="#down" transform="translate(300 440) rotate(-90)"/>
-<text x="398" y="73" class="mono blue">T3 TASK SHELF　 /　 WORKFLOW EXAMPLE</text>
-<text x="398" y="125" class="big">人切换任务，模型接手工作</text>
+<text x="398" y="73" class="mono blue">T3 TASK SHELF　 /　 SIDEBAR PREVIEW</text>
+<text x="398" y="125" class="big">不展开项目，也能找到刚完成的任务</text>
 <path d="M412 180v219" stroke="#49566b" stroke-width="2"/>
-<circle cx="412" cy="187" r="6" fill="#89adff"/><text x="444" y="194">用户改了时间和地点</text>
-<text x="444" y="226" class="muted">改到白榆厅，10:25。只回复，不发布。</text>
-<circle cx="412" cy="280" r="6" fill="#89adff"/><text x="444" y="287">换模型后，用户只说「继续完成」</text>
-<text x="444" y="319" class="muted">接手模型回读当前对话，找回更正和操作边界。</text>
-<circle cx="412" cy="377" r="6" fill="#68dfbc"/><text x="444" y="384" class="green">白榆厅　｜　10:25</text>
-<text x="444" y="416" class="muted">结果保留在任务区，打开查看并切走后移出。</text>
+<circle cx="412" cy="187" r="6" fill="#89adff"/><text x="444" y="194">在「任务」里查看进度</text>
+<text x="444" y="226" class="muted">报名表单还在检查，入场卡已经可以查看。</text>
+<circle cx="412" cy="280" r="6" fill="#89adff"/><text x="444" y="287">打开「生成入场卡」</text>
+<text x="444" y="319" class="muted">选中行保持原位，侧栏不会跳到「展览筹备」。</text>
+<circle cx="412" cy="377" r="6" fill="#68dfbc"/><text x="444" y="384" class="green">切到「检查报名表单」</text>
+<text x="444" y="416" class="muted">入场卡从任务区移除，原对话仍在项目里。</text>
 <text x="940" y="451" class="muted small">示意 · 虚构数据</text>
 </svg>
