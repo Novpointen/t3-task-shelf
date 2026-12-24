@@ -20,8 +20,8 @@ function noop(){}
 function render(){
  cleanup?.();
  const route=opened ? ql(opened) : null;
- const tasks=T3UseTasks(true,[t],threads,[],route);
- const activeKey=T3ActiveShortcut(route,T3ShelfLocation({state:navState}),tasks);
+ const tasks=T3UseTasks(true,[t],threads,[],route,null,T3ShelfLocation({state:navState}));
+ const activeKey=T3ActiveShortcut(route,tasks.taskVisit,tasks);
  nativeSelected=route===kde(t)&&activeKey===null;
  let tree=T3TaskShelf({tasks,renderRow,open,click,activeKey});
  cleanup=effect();
@@ -48,13 +48,13 @@ function render(){
  assert.equal(nativeSelected,true);assert.equal(rows[0].props.isActive,false);
  rows[0].props.onThreadActivate(dc('local','a'));await Promise.resolve();render();
  assert.equal(nativeSelected,false);assert.equal(rows[0].props.isActive,true);
- t.status='ready';t.latestRun.completedAt='2026-12-23T12:00:00Z';visits['local/a']='2026-12-23T12:01:00Z';
+ t.status='ready';t.latestRun.status='completed';t.latestRun.completedAt='2026-12-23T12:00:00Z';visits['local/a']='2026-12-23T12:01:00Z';
  assert.deepEqual(render(),['已完成']);state=undefined;assert.deepEqual(render(),['已完成']);
  T3ShelfOpen(open,dc('other','a'));await Promise.resolve();assert.equal(navState,undefined);assert.deepEqual(render(),['已完成']);
  // Clicking a result retains the same selected task, even after reload or a temporary null route.
  rows[0].props.onThreadClick({},dc('local','a'));await Promise.resolve();
  assert.deepEqual(render(),['已完成']);assert.equal(rows[0].props.isActive,true);
- assert.equal(state['local/a'].state,'viewing');
+ assert.equal(state['local/a'].state,'pending');
  state=undefined;assert.deepEqual(render(),['已完成']);
  opened=null;assert.deepEqual(render(),['已完成']);
  T3ShelfOpen(open,dc('local','a'));assert.deepEqual(render(),['已完成']);

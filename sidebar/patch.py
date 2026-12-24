@@ -31,12 +31,12 @@ def patch(s, shelf):
     # Leave native pinned rows, folder contents, overflow counts and keyboard order intact.
     # Use the actual displayed conversation. The reveal key is deliberately null
     # for task shortcuts, and the active row may instead be a parent conversation.
-    change('activeKeys:Tr}=ode({projectScopeKey:tn,','activeKeys:Tr}=ode({viewKey:Pt??(Ce?.kind==="draft"?"draft:"+Ce.draftId:null),projectVisit:vd(y.stores.location,T3ProjectVisit),projectScopeKey:tn,')
-    change('settledThreads:L}=M,R;t[2]', 'settledThreads:L}=M,t3Tasks=T3UseTasks(d!==null,N,P,F,e.viewKey,e.projectVisit),R;t[2]')
+    change('activeKeys:Tr}=ode({projectScopeKey:tn,','activeKeys:Tr}=ode({viewKey:Pt??(Ce?.kind==="draft"?"draft:"+Ce.draftId:null),projectVisit:vd(y.stores.location,T3ProjectVisit),taskVisit:vd(y.stores.location,T3ShelfLocation),projectScopeKey:tn,')
+    change('settledThreads:L}=M,R;t[2]', 'settledThreads:L}=M,t3Tasks=T3UseTasks(d!==null,N,P,F,e.viewKey,e.projectVisit,e.taskVisit),R;t[2]')
     change('projectFolders:ie,toggleProjectFolder:G,','t3Tasks,projectFolders:ie,toggleProjectFolder:G,')
     change('projectFolders:dr,toggleProjectFolder:fr,','t3Tasks,projectFolders:dr,toggleProjectFolder:fr,')
     # Observe history state even for clicks between two rows with the same URL.
-    change('e.pinned&&!e.archived}),Er=OU(),Dr;', 'e.pinned&&!e.archived}),t3Origin=vd(y.stores.location,T3ShelfLocation),t3Shortcut=T3ActiveShortcut(Pt,t3Origin,t3Tasks),Er=OU(),Dr;')
+    change('e.pinned&&!e.archived}),Er=OU(),Dr;', 'e.pinned&&!e.archived}),t3Shortcut=T3ActiveShortcut(Pt,t3Tasks.taskVisit,t3Tasks),Er=OU(),Dr;')
     change('isActive:Xt===i,revealRef:Xt===i?sn:void 0,','isActive:Xt===i&&t3Shortcut===null,revealRef:Xt===i?sn:void 0,')
     # The task shortcut is a second view, not a second sortable copy of the real row.
     change('"data-thread-item":D,"data-sidebar-section":e.section,...Rt,...u,','"data-thread-item":e.localTask?"task:"+D:D,"data-sidebar-section":e.section,...Rt,...u,')

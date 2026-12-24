@@ -14,6 +14,8 @@ for(const file of [process.env.PATCHED_ENTRY,process.env.PATCHED_TIMELINE]){
 }
 assert(bundle.includes('items.push(t(r,`active`,n,!recent))'));
 assert(bundle.includes('projectVisit:vd(y.stores.location,T3ProjectVisit)'));
+assert(bundle.includes('taskVisit:vd(y.stores.location,T3ShelfLocation)'));
+assert(bundle.includes('T3UseTasks(d!==null,N,P,F,e.viewKey,e.projectVisit,e.taskVisit)'));
 assert(bundle.includes('Ji(event,ref,"project")'));
 assert(bundle.includes('ref=>T3ShelfOpen(Ai,ref,"project")'));
 assert(timeline.includes('"data-t3-result":t3Result'));
@@ -44,12 +46,12 @@ let effects=[],cleanup=[];
 const Z={useMemo:f=>f(),useLayoutEffect:f=>effects.push(f),useState:init=>init===null?
  [click,x=>click=typeof x==='function'?x(click):x]:
  [saved??=init(),x=>saved=typeof x==='function'?x(saved):x]};
-const {T3UseTasks,T3ShelfOpen,T3ProjectVisit}=eval(fs.readFileSync('shelf.js','utf8')+
- ';({T3UseTasks,T3ShelfOpen,T3ProjectVisit})');
+const {T3UseTasks,T3ShelfOpen,T3ProjectVisit,T3ShelfLocation}=eval(fs.readFileSync('shelf.js','utf8')+
+ ';({T3UseTasks,T3ShelfOpen,T3ProjectVisit,T3ShelfLocation})');
 const thread={key,status:'working',latestRun:{runId:'r1',status:'running'}};
 function render(){
  cleanup.forEach(f=>f?.()); effects=[];
- const tasks=T3UseTasks(true,[],[thread],[],key,T3ProjectVisit(location));
+ const tasks=T3UseTasks(true,[],[thread],[],key,T3ProjectVisit(location),T3ShelfLocation(location));
  cleanup=effects.map(f=>f());
  return tasks.list.map(t=>t.label);
 }
@@ -83,8 +85,27 @@ assert.equal(saved[key].state,'pending');
 node.scrollTop=600;scroll(); // already read in this event, without a timer or another frame
 assert.equal(saved[key].state,'read');
 assert.equal(mutate,null);assert.equal(frame,null);assert.deepEqual(render(),[]);
-// Opening from the task shortcut keeps the result, even at the bottom.
+// Leaving partway through a task keeps the shortcut, even after native visit tracking.
 open('project','other');start('r2');root.dataset.t3Result='r2';finish();
+node.scrollTop=220;
+open(true);render();paint();
+open('project','other');assert.deepEqual(render(),pending);
+assert.equal(mutate,null);
+// Automatic scrolling to the end followed by scrolling back up is a partial read.
+node.scrollTop=600;
+open(true);render();paint();assert.deepEqual(render(),pending);
+node.scrollTop=320;scroll();
+open('project','other');assert.deepEqual(render(),pending);
+// Background, stale and still-loading timelines cannot acknowledge the result.
+node.scrollTop=600;focused=false;
+open(true);render();paint();scroll();
+open('project','other');assert.deepEqual(render(),pending);
+focused=true;root.dataset.t3Result='r1';
+open(true);render();paint();scroll();
+root.dataset.t3Result='r2';root.dataset.timelineLoading='true';mutate();paint();
+open('project','other');assert.deepEqual(render(),pending);
+delete root.dataset.timelineLoading;
+// Opening from the task shortcut keeps the result until switching, even at the bottom.
 open(true);render();paint();scroll();assert.deepEqual(render(),pending);
 open('project','other');assert.deepEqual(render(),[]);
 // A short answer already fits on the first frame after changing entrances.
@@ -100,4 +121,10 @@ document.visibilityState='visible';document.dispatchEvent(new Event('visibilityc
 assert.equal(saved[key].state,'read');assert.deepEqual(render(),[]);
 start('r6');finish();paint();assert.equal(saved[key].state,'pending');
 root.dataset.t3Result='r6';mutate();paint();assert.deepEqual(render(),[]);
-console.log('PASS: immediate end on scroll, first frame, delayed result, partial read, focus, scoped run and task origin');
+// The task can finish while already open. Ignore the old run until the new result loads.
+open('project','other');start('r7');open(true);render();finish();paint();
+open('project','other');assert.deepEqual(render(),pending);
+open(true);render();root.dataset.t3Result='r7';mutate();paint();
+assert.deepEqual(render(),pending);
+key='draft:new';assert.deepEqual(render(),[]);
+console.log('PASS: project read at end, task read on switch, partial read, scroll back, focus, loading and new run');

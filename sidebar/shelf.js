@@ -7,7 +7,7 @@ function T3ShelfRead() {
   } catch {}
   return {};
 }
-function T3ShelfCompute(threads, visits, saved, viewKey, click, projectVisit) {
+function T3ShelfCompute(threads, visits, saved, viewKey, click, projectVisit, taskVisit) {
   const next = {...saved}, list = [], seen = new Set();
   // Keep a viewed result until another conversation actually becomes visible.
   // A modal, a temporary empty route, or changing sidebar entry is not a switch.
@@ -42,9 +42,12 @@ function T3ShelfCompute(threads, visits, saved, viewKey, click, projectVisit) {
         if (!v1(row)) delete next[key];
         continue;
       }
-      const project = !failed && run.status==='completed' && viewKey===key && projectVisit===key;
+      const completed = !failed && run.status==='completed' && viewKey===key;
+      const project = completed && projectVisit===key;
+      const task = completed && taskVisit===key;
+      // A task click selects the row. Only the timeline can confirm it was read.
       const viewing = !project && ((current && prev.state==='viewing') ||
-        (viewKey===key && click?.key===key && click.stamp===stamp));
+        (!task && viewKey===key && click?.key===key && click.stamp===stamp));
       if (!viewing && !(current && ['pending','viewing'].includes(prev.state)) && !v1(row)) {
         delete next[key];
         continue;
@@ -60,21 +63,24 @@ function T3ShelfCompute(threads, visits, saved, viewKey, click, projectVisit) {
   list.sort((a,b)=>Number(b.live)-Number(a.live) || b.time-a.time);
   return {list,next};
 }
-function T3ShelfWatchEnd(key,stamp,seen) {
+function T3ShelfWatchEnd(key,stamp,trackPosition,onPosition) {
   // Scroll events report the end immediately. For initial mount and lazy
   // timeline updates, check after React commits the pending mark and layout.
   const events=new AbortController();
-  let frame=null;
+  let frame=null, previousEnd;
   function check() {
     if (events.signal.aborted || document.visibilityState!=='visible' || !document.hasFocus()) return;
     const root=Array.from(document.querySelectorAll('[data-t3-result]')).find(el=>
       el.dataset.threadFindKey===key && el.dataset.t3Result===stamp && !el.dataset.timelineLoading);
     const node=root?.querySelector('.messages-timeline-scroll');
     if (!node?.clientHeight || !node.checkVisibility({visibilityProperty:true,opacityProperty:true}) ||
-        !node.querySelector('[data-timeline-row-id]') ||
-        node.scrollHeight-node.clientHeight-node.scrollTop>2) return;
-    stop();
-    seen();
+        !node.querySelector('[data-timeline-row-id]')) return;
+    const atEnd=node.scrollHeight-node.clientHeight-node.scrollTop<=2;
+    if (atEnd===previousEnd || (!trackPosition && !atEnd)) return;
+    previousEnd=atEnd;
+    // Task views can auto-scroll to the end before the user scrolls back up.
+    if (!trackPosition) stop();
+    onPosition(atEnd);
   }
   function schedule() {
     if (frame===null) frame=requestAnimationFrame(()=>{frame=null;check()});
@@ -106,22 +112,24 @@ function T3ShelfOpen(open, ref, origin = false) {
 function T3ProjectVisit(location) {
   return location.state?.t3LocalProjectKey ?? null;
 }
-function T3UseTasks(enabled,pins,active,working,viewKey,projectVisit) {
+function T3UseTasks(enabled,pins,active,working,viewKey,projectVisit,taskVisit) {
   const visits = Lm(Kue);
   const [saved,setSaved] = Z.useState(T3ShelfRead);
   const [click,setClick] = Z.useState(null);
-  const {list,next} = Z.useMemo(()=>T3ShelfCompute(enabled?[...pins,...active,...working]:[],visits,saved,viewKey,click,projectVisit),
-    [enabled,pins,active,working,visits,saved,viewKey,click,projectVisit]);
-  const stamp = viewKey===projectVisit && list.find(item=>item.key===viewKey &&
+  const {list,next} = Z.useMemo(()=>T3ShelfCompute(enabled?[...pins,...active,...working]:[],visits,saved,viewKey,click,projectVisit,taskVisit),
+    [enabled,pins,active,working,visits,saved,viewKey,click,projectVisit,taskVisit]);
+  const task = viewKey!=null && viewKey===taskVisit;
+  const stamp = (task || viewKey===projectVisit) && list.find(item=>item.key===viewKey &&
     !item.live && item.thread.latestRun.status==='completed')?.stamp;
   Z.useLayoutEffect(()=>{
     if (!stamp) return;
-    return T3ShelfWatchEnd(viewKey,stamp,()=>setSaved(current=>{
+    return T3ShelfWatchEnd(viewKey,stamp,task,atEnd=>setSaved(current=>{
       const mark=current[viewKey];
-      if (mark?.id!==stamp || mark.state!=='pending') return current;
-      return {...current,[viewKey]:{id:stamp,state:'read'}};
+      const state=task ? (atEnd?'viewing':'pending') : 'read';
+      if (mark?.id!==stamp || mark.state==='read' || mark.state===state) return current;
+      return {...current,[viewKey]:{id:stamp,state}};
     }));
-  },[viewKey,stamp]);
+  },[viewKey,stamp,task]);
   Z.useLayoutEffect(()=>{
     if (click && (viewKey===click.key || (viewKey!=null && viewKey!==click.from))) setClick(null);
     const value = JSON.stringify(next);
@@ -143,7 +151,7 @@ function T3UseTasks(enabled,pins,active,working,viewKey,projectVisit) {
       window.removeEventListener('storage',sync);
     };
   },[saved,next,list,viewKey,click]);
-  return {list,keys:new Set(list.map(item=>item.key))};
+  return {list,keys:new Set(list.map(item=>item.key)),taskVisit};
 }
 function T3ShelfLocation(location) {
   return location.state?.t3LocalTaskShelfKey ?? null;

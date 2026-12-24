@@ -26,7 +26,7 @@
 <text x="444" y="226" class="muted">报名表单还在检查，入场卡已经可以查看。</text>
 <circle cx="412" cy="280" r="6" fill="#89adff"/><text x="444" y="287">打开「生成入场卡」</text>
 <text x="444" y="319" class="muted">选中行保持原位，侧栏不会跳到「展览筹备」。</text>
-<circle cx="412" cy="377" r="6" fill="#68dfbc"/><text x="444" y="384" class="green">切到「检查报名表单」</text>
+<circle cx="412" cy="377" r="6" fill="#68dfbc"/><text x="444" y="384" class="green">读到底部，再切到「检查报名表单」</text>
 <text x="444" y="416" class="muted">入场卡从任务区移除，原对话仍在项目里。</text>
 <text x="940" y="451" class="muted small">示意 · 虚构数据</text>
 </svg>
